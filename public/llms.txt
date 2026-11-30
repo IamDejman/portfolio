@@ -20,6 +20,9 @@ Each case study follows the same order: the problem, what was built, the stack, 
 - [GRWTEE](https://grwtee.com): AI styling app for iOS, shipped through TestFlight.
 - [Banyan Claims](https://banyanclaims.com): Public website and customer claims portal for a claims support consultancy.
 - [Harvesters Workers System](https://attendance.hiccgbagada.com): Workforce platform with role-based access, messaging, training certificates and event registration.
+- [FM Lens](https://getfmlens.com): Free, open source live editor for Football Manager 27 on Mac and Windows, built with Rust and Tauri.
+- [AI Wrapped Year](https://aiyearwrapped.com): Open source command line tool that turns the local logs of AI coding tools into a shareable year in review.
+- [Nigerian Law for Everyday Life](https://nigeria-legal-guide.up.railway.app): Answers everyday legal questions from Nigerian law in five languages, with a citation for every statement. Early release, not yet reviewed by a lawyer.
 - [Onboarding Engine](https://ayodejieluwande.com/work/onboarding-engine): Explorer, Synthesizer and Writer stages, with inspectable synthetic artifacts. Direct Slack, Notion and GitHub connectors remain planned.
 - [Tellerpoint](https://ayodejieluwande.com/work/tellerpoint): Product delivery for UnionDirect and the Collections apps, including 16 security findings closed with Union Bank's information security team.
 - [Football Ladder](https://footballadder.com/): AWS-hosted early-access website for a football career simulation.

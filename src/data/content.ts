@@ -4,7 +4,7 @@ export const siteConfig = {
   title: "Ayodeji Eluwande - AI Product Engineer",
   description:
     "AI product engineer in Berlin. Explore assessment systems, agent workflows and commerce platforms, from product decisions to working software.",
-  url: "https://ayodejieluwande.vercel.app",
+  url: "https://ayodejieluwande.com",
   email: "ayodejieluwande@gmail.com",
   linkedin: "https://linkedin.com/in/ayodejieluwande",
   twitter: "https://x.com/aeluwande",

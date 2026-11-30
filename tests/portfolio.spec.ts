@@ -43,7 +43,16 @@ test('navigation reaches a Work page that leads with built products', async ({ p
   ]);
   // The first two products are named by their logos, so check accessible names.
   const built = page.getByRole('region', { name: 'Products I built.' }).getByRole('heading', { level: 3 });
-  const products = ['Skilladder', 'Orderflow', 'GRWTEE', 'Banyan Claims', 'Harvesters Workers System'];
+  const products = [
+    'Skilladder',
+    'Orderflow',
+    'GRWTEE',
+    'Banyan Claims',
+    'Harvesters Workers System',
+    'FM Lens',
+    'AI Wrapped Year',
+    'Nigerian Law for Everyday Life',
+  ];
   await expect(built).toHaveCount(products.length);
   for (const [i, name] of products.entries()) await expect(built.nth(i)).toHaveAccessibleName(name);
   await expect(page.getByRole('region', { name: 'Earlier product roles.' }).getByRole('heading', { level: 3 })).toHaveText(['Carbin Africa', 'GPS', 'Switch Recycling', 'BetaCare']);

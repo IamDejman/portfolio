@@ -76,7 +76,7 @@ export async function socialImage(title: string, subtitle: string) {
         </div>
       </div>
       <div style={{ display: "flex", fontSize: 15, color: "#a3ab9d" }}>
-        ayodejieluwande.vercel.app
+        ayodejieluwande.com
       </div>
     </div>,
     {

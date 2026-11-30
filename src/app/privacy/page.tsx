@@ -5,7 +5,7 @@ import { enter } from "@/components/motion/order";
 export const metadata: Metadata = {
   title: "Privacy",
   description:
-    "Privacy policy for ayodejieluwande.vercel.app and the personal tools connected to it.",
+    "Privacy policy for ayodejieluwande.com and the personal tools connected to it.",
 };
 
 export default function PrivacyPage() {

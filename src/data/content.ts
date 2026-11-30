@@ -161,9 +161,39 @@ export const builtProjects: BuiltProject[] = [
     image: "/work/hicc-attendance.jpg",
     featured: true,
     description:
-      "Workforce platform for a large church organization. Profiles, departments, role-based access with Row Level Security, a bulk SMS and email engine with dual gateways and cost estimation, training with automated certificates, and event registration at scale.",
+      "Workforce platform for a large church organization. Profiles, departments, attendance, role-based access with Row Level Security, a bulk SMS and email engine with dual gateways and cost estimation, training with automated certificates, and event invites and registration at scale.",
     tech: ["React", "Supabase", "TanStack Query", "SendGrid"],
     highlight: "Multi-role admin platform",
+  },
+  {
+    title: "FM Lens",
+    image: "/work/fm-lens.jpg",
+    featured: true,
+    url: "https://getfmlens.com",
+    description:
+      "Free, open source live editor for Football Manager 27 on Mac and Windows. Reads the loaded career while the game runs, so you can search, compare and edit players, staff and clubs, with every change listed and undoable.",
+    tech: ["Rust", "Tauri", "React", "TypeScript"],
+    highlight: "Open source desktop app",
+  },
+  {
+    title: "AI Wrapped Year",
+    image: "/work/ai-wrapped-year.jpg",
+    featured: true,
+    url: "https://aiyearwrapped.com",
+    description:
+      "Command line tool that turns a year of AI coding into a story you can share. Reads the local logs of Claude Code, Codex, Cursor and six other tools, then shows prompts, tokens, hours, streak and cost as slides. Nothing to sign in to and nothing uploaded.",
+    tech: ["Node.js", "JavaScript", "npm"],
+    highlight: "Open source CLI on npm",
+  },
+  {
+    title: "Nigerian Law for Everyday Life",
+    image: "/work/nigerian-law.jpg",
+    featured: true,
+    url: "https://nigeria-legal-guide.up.railway.app",
+    description:
+      "Answers everyday legal questions from Nigerian law in English, Pidgin, Hausa, Yoruba and Igbo, on the web and WhatsApp. An AI searches sixteen laws on arrest, work, renting, family, business and tax, and code removes any citation the search did not return. Early release, not yet reviewed by a lawyer.",
+    tech: ["TypeScript", "Node.js", "PostgreSQL", "pgvector", "Claude"],
+    highlight: "Cited legal information in five languages",
   },
   {
     title: "CVERSE",
@@ -198,6 +228,14 @@ export const builtProjects: BuiltProject[] = [
       "Election-information tooling that connects source records, arithmetic validation, uncertainty flags and append-only corrections. A project about making evidence and its limitations visible.",
     tech: ["Python", "Data validation", "Web publishing"],
     highlight: "Evidence engineering",
+  },
+  {
+    title: "Roomey",
+    url: "https://roomey-two.vercel.app",
+    description:
+      "Shared-housing marketplace for Lagos with verified listings, roommate matching and in-app messaging.",
+    tech: ["Next.js", "tRPC", "Prisma", "Supabase"],
+    highlight: "Housing marketplace",
   },
   {
     title: "Message Logistics",
@@ -369,6 +407,7 @@ export const caseStudies: CaseStudy[] = [
       "A commerce platform on the Meta Cloud API and WhatsApp Flows, which I build and run as the sole engineer. Food and retail ordering with catalogues synced to Meta, in-chat checkout, loyalty tiers and a tax engine. Event ticketing with pass images and QR check-in at the door on hardware scanners, using signed, audited codes. Prepaid electricity vending and vehicle paper renewal with NIN and BVN identity verification.",
       "Payments run through Rubies and Squad behind one provider interface, with dedicated virtual accounts and instant bank-transfer reconciliation. Settlement is calculated from ledger entries, grouped by day cycle, with audit trails and a capped processing fee, and a payout status checker never marks an unknown payout as failed.",
       "Receipt printers and QR scanners run over MQTT with HTTP fallback, station-based routing and stale-job resweeps. Merchants work in a Next.js dashboard with a 12-step guided onboarding, role-based access that fails closed on both front end and back end, and TOTP challenges for admins.",
+      "HostOS runs restaurants and venues on the same engine. Guests scan a QR code at their table to order and pay, staff follow dine-in and takeout orders live in their own app, and tickets print at each kitchen station.",
     ],
     stack: [
       "Kotlin",

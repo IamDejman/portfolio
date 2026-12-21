@@ -1,0 +1,19 @@
+# Random number and word picker
+
+A standalone static site served at https://random.ayodejieluwande.com. It lives
+in this repo for convenience but is not part of the portfolio app: nothing in
+`src/` imports it and the Next.js build does not serve it.
+
+- `index.html` is the whole app (markup, styles and script). There is no build step.
+- Two modes share one page: a number between a minimum and maximum (`/?min=1&max=6`
+  opens with that range) and a word from a typed list (`/#word` opens on it).
+- `fonts/` holds the self-hosted Manrope and Unbounded files with their OFL licences.
+
+To deploy, point a separate static project at this repo with `random` as its
+root directory and no build command, then attach the subdomain to that project.
+
+To preview locally:
+
+```bash
+python3 -m http.server 8000 --directory random
+```

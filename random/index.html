@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Random number and word picker</title>
-<meta name="description" content="Pick a random whole number between a minimum and a maximum, or a random word from a list you type in.">
+<title>Random number, word and coin flip</title>
+<meta name="description" content="Pick a random whole number between a minimum and a maximum, pick a random word from a list you type in, or flip a coin.">
 <link rel="canonical" href="https://random.ayodejieluwande.com/">
-<meta property="og:title" content="Random number and word picker">
-<meta property="og:description" content="Pick a random number between two limits, or a random word from your own list.">
+<meta property="og:title" content="Random number, word and coin flip">
+<meta property="og:description" content="Pick a random number between two limits, a random word from your own list, or flip a coin.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://random.ayodejieluwande.com/">
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)">
@@ -100,7 +100,7 @@ h1 {
   font-weight: 500;
   letter-spacing: -0.02em;
 }
-.modes { display: flex; gap: 6px; }
+.modes { display: flex; flex-wrap: wrap; gap: 6px; }
 .mode {
   height: 38px;
   padding: 0 16px;
@@ -186,6 +186,8 @@ form {
   min-width: 0;
 }
 .fields[hidden] { display: none; }
+/* A mode with nothing to fill in: the button takes the whole row. */
+form.no-fields { grid-template-columns: 1fr; }
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 label {
   font-size: 12px;
@@ -280,6 +282,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
     <div class="modes" role="group" aria-label="What to generate">
       <button type="button" class="mode" data-mode="number" aria-pressed="true">Number</button>
       <button type="button" class="mode" data-mode="word" aria-pressed="false">Word</button>
+      <button type="button" class="mode" data-mode="coin" aria-pressed="false">Coin</button>
     </div>
   </header>
 
@@ -409,7 +412,8 @@ Shawarma</textarea>
 
   // One entry per random thing. To add another:
   //   1. add a button with data-mode="<key>" to the header,
-  //   2. add a <div class="fields" data-fields="<key>" hidden> to the form,
+  //   2. add a <div class="fields" data-fields="<key>" hidden> to the form
+  //      (skip this if the mode takes no input, like the coin),
   //   3. add an entry here.
   // `generate(fail)` reads the mode's own fields. On bad input it calls
   // fail(message, field) and returns null. Otherwise it returns
@@ -419,7 +423,8 @@ Shawarma</textarea>
   var DEFAULT_MODE = "number";
   var modes = {
     number: { title: "Random number", generate: generateNumber, current: null },
-    word: { title: "Random word", generate: generateWord, current: null }
+    word: { title: "Random word", generate: generateWord, current: null },
+    coin: { title: "Coin flip", generate: generateCoin, current: null }
   };
   var mode = DEFAULT_MODE;
 
@@ -457,7 +462,12 @@ Shawarma</textarea>
     modeButtons.forEach(function (b) {
       b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false");
     });
-    fieldGroups.forEach(function (group) { group.hidden = group.dataset.fields !== mode; });
+    var hasFields = false;
+    fieldGroups.forEach(function (group) {
+      group.hidden = group.dataset.fields !== mode;
+      if (!group.hidden) hasFields = true;
+    });
+    form.classList.toggle("no-fields", !hasFields);
     titleEl.textContent = modes[mode].title;
     setError("");
     liveEl.textContent = "";
@@ -558,6 +568,22 @@ Shawarma</textarea>
           last = next;
           return next;
         });
+      }
+    };
+  }
+
+  /* ---- Coin ------------------------------------------------------------ */
+
+  function generateCoin() {
+    var sides = ["Heads", "Tails"];
+    var side = Number(randomBetween(0, 1));
+    return {
+      text: sides[side],
+      copy: sides[side],
+      // The coin turns over a few times, showing the other side just before it lands.
+      animate: function () {
+        var frames = 8;
+        roll(sides[side], frames, 70, function (i) { return sides[(side + frames - i) % 2]; });
       }
     };
   }

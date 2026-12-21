@@ -17,7 +17,8 @@
 <link rel="preload" href="fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* Layout: one left-aligned column. The yellow output panel carries the page;
-   the form for the chosen mode (number or word) sits directly under it. */
+   one form sits directly under it, showing the chosen mode's fields beside a
+   single Generate button. */
 @font-face {
   font-family: "Unbounded";
   src: url("fonts/unbounded-latin-wght.woff2") format("woff2");
@@ -149,8 +150,8 @@ h1 {
 .copy:hover { background: var(--on-yellow); color: var(--yellow); }
 .panel :focus-visible { outline-color: var(--on-yellow); }
 
-.number-wrap { min-width: 0; overflow: hidden; }
-.number {
+.result-wrap { min-width: 0; overflow: hidden; }
+.result {
   display: inline-block;
   max-width: 100%;
   padding-bottom: 0.14em; /* room for descenders in words */
@@ -163,22 +164,28 @@ h1 {
   white-space: nowrap;
 }
 /* Long phrases that cannot shrink any further wrap instead. */
-.number.wrap {
+.result.wrap {
   white-space: normal;
   overflow-wrap: anywhere;
   line-height: 1.1;
   letter-spacing: -0.03em;
 }
 
-/* Range form */
+/* Form: the chosen mode's fields on the left, the shared button on the right */
 form {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr auto;
   gap: 12px;
   align-items: end;
 }
-form[hidden] { display: none; }
-#wordForm { grid-template-columns: 1fr auto; }
+.fields {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 12px;
+  min-width: 0;
+}
+.fields[hidden] { display: none; }
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 label {
   font-size: 12px;
@@ -259,9 +266,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 }
 
 @media (max-width: 560px) {
-  form { grid-template-columns: 1fr 1fr; }
-  #wordForm { grid-template-columns: 1fr; }
-  .go { grid-column: 1 / -1; }
+  form { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
@@ -272,9 +277,9 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 <div class="shell">
   <header class="top">
     <h1 id="title">Random number</h1>
-    <div class="modes" role="group" aria-label="What to pick">
-  <button type="button" class="mode" id="modeNumber" data-mode="number" aria-pressed="true">Number</button>
-  <button type="button" class="mode" id="modeWords" data-mode="words" aria-pressed="false">Word</button>
+    <div class="modes" role="group" aria-label="What to generate">
+      <button type="button" class="mode" data-mode="number" aria-pressed="true">Number</button>
+      <button type="button" class="mode" data-mode="word" aria-pressed="false">Word</button>
     </div>
   </header>
 
@@ -283,34 +288,36 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
       <div class="panel-head">
         <button type="button" class="copy" id="copy">Copy</button>
       </div>
-      <div class="number-wrap" id="numberWrap">
-        <span class="number" id="number" aria-hidden="true">–</span>
+      <div class="result-wrap" id="resultWrap">
+        <span class="result" id="result" aria-hidden="true">–</span>
       </div>
       <p class="sr-only" id="live" role="status" aria-live="polite"></p>
     </section>
 
     <form id="form" novalidate>
-      <div class="field">
-        <label for="min">Minimum</label>
-        <input id="min" name="min" type="number" step="1" inputmode="numeric" value="1" autocomplete="off" aria-describedby="message">
+      <div class="fields" data-fields="number">
+        <div class="field">
+          <label for="min">Minimum</label>
+          <input id="min" name="min" type="number" step="1" inputmode="numeric" value="1" autocomplete="off" aria-describedby="message">
+        </div>
+        <div class="field">
+          <label for="max">Maximum</label>
+          <input id="max" name="max" type="number" step="1" inputmode="numeric" value="100" autocomplete="off" aria-describedby="message">
+        </div>
       </div>
-      <div class="field">
-        <label for="max">Maximum</label>
-        <input id="max" name="max" type="number" step="1" inputmode="numeric" value="100" autocomplete="off" aria-describedby="message">
-      </div>
-      <button type="submit" class="go" id="go">Generate</button>
-    </form>
 
-    <form id="wordForm" novalidate hidden>
-      <div class="field">
-        <label for="words">Words <span class="hint">· one per line, or separated by commas</span></label>
-        <textarea id="words" name="words" rows="5" autocomplete="off" spellcheck="false" aria-describedby="message">Pizza
+      <div class="fields" data-fields="word" hidden>
+        <div class="field">
+          <label for="words">Words <span class="hint">· one per line, or separated by commas</span></label>
+          <textarea id="words" name="words" rows="5" autocomplete="off" spellcheck="false" aria-describedby="message">Pizza
 Jollof rice
 Sushi
 Tacos
 Shawarma</textarea>
+        </div>
       </div>
-      <button type="submit" class="go" id="pick">Pick a word</button>
+
+      <button type="submit" class="go" id="go">Generate</button>
     </form>
 
     <p class="message" id="message" aria-live="polite"></p>
@@ -327,14 +334,14 @@ Shawarma</textarea>
   var MIN_SIZE = 30; // px; below this a long phrase wraps instead of shrinking
 
   var titleEl = document.getElementById("title");
-  var modeButtons = [document.getElementById("modeNumber"), document.getElementById("modeWords")];
-  var numberForm = document.getElementById("form");
-  var wordForm = document.getElementById("wordForm");
+  var form = document.getElementById("form");
+  var modeButtons = Array.prototype.slice.call(document.querySelectorAll(".mode"));
+  var fieldGroups = Array.prototype.slice.call(document.querySelectorAll("[data-fields]"));
   var minInput = document.getElementById("min");
   var maxInput = document.getElementById("max");
   var wordsInput = document.getElementById("words");
-  var numberEl = document.getElementById("number");
-  var wrapEl = document.getElementById("numberWrap");
+  var resultEl = document.getElementById("result");
+  var wrapEl = document.getElementById("resultWrap");
   var liveEl = document.getElementById("live");
   var messageEl = document.getElementById("message");
   var copyBtn = document.getElementById("copy");
@@ -342,14 +349,6 @@ Shawarma</textarea>
   var fmt = new Intl.NumberFormat("en-US");
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var rollTimer = null;
-
-  // Each mode keeps its own result, so switching back shows it again.
-  // `current` holds { text, copy }: what is shown and what Copy gives.
-  var modes = {
-    number: { title: "Random number", current: null },
-    words: { title: "Random word", current: null }
-  };
-  var mode = "number";
 
   /* ---- Random ---------------------------------------------------------- */
 
@@ -370,52 +369,27 @@ Shawarma</textarea>
     return lo + (r % range);
   }
 
-  /* ---- Input ----------------------------------------------------------- */
-
-  // Returns { value } or { error } for one number field.
-  function readField(input, name) {
-    var raw = input.value.trim();
-    if (raw === "") {
-      // A number field reports "" for unparseable text as well as for empty.
-      return { error: input.validity && input.validity.badInput
-        ? name + " is not a number. Use digits only, like 25 or -3."
-        : "Enter a " + name.toLowerCase() + "." };
-    }
-    var n = Number(raw);
-    if (!Number.isFinite(n)) return { error: name + " is not a number. Use digits only, like 25 or -3." };
-    if (!Number.isInteger(n)) return { error: name + " must be a whole number. Try " + Math.round(n) + "." };
-    if (Math.abs(n) > LIMIT) return { error: name + " is too large. Keep it within ±" + fmt.format(LIMIT) + "." };
-    return { value: n };
-  }
-
-  // Splits the list on new lines and commas. Phrases keep their inner spaces.
-  function readWords() {
-    return wordsInput.value.split(/[\n,]+/)
-      .map(function (w) { return w.replace(/\s+/g, " ").trim(); })
-      .filter(Boolean);
-  }
+  /* ---- Display --------------------------------------------------------- */
 
   function setError(text) { messageEl.textContent = text || ""; }
 
-  /* ---- Display --------------------------------------------------------- */
-
   // Shrink the result until it fits the panel on one line; wrap as a last resort.
   function fit() {
-    numberEl.classList.remove("wrap");
-    numberEl.style.fontSize = "";
-    var base = parseFloat(getComputedStyle(numberEl).fontSize);
+    resultEl.classList.remove("wrap");
+    resultEl.style.fontSize = "";
+    var base = parseFloat(getComputedStyle(resultEl).fontSize);
     var cap = Math.min(base, window.innerWidth * 0.3);
-    numberEl.style.fontSize = cap + "px";
+    resultEl.style.fontSize = cap + "px";
     var available = wrapEl.clientWidth;
-    var needed = numberEl.scrollWidth;
+    var needed = resultEl.scrollWidth;
     if (needed > available && needed > 0) {
       var size = Math.floor(cap * available / needed);
-      if (size < MIN_SIZE) { size = MIN_SIZE; numberEl.classList.add("wrap"); }
-      numberEl.style.fontSize = size + "px";
+      if (size < MIN_SIZE) { size = MIN_SIZE; resultEl.classList.add("wrap"); }
+      resultEl.style.fontSize = size + "px";
     }
   }
 
-  function show(text) { numberEl.textContent = text; fit(); }
+  function show(text) { resultEl.textContent = text; fit(); }
 
   // Purely visual: the result is already chosen before this runs.
   // `frame(i, frames)` returns the text to flash on step i.
@@ -431,86 +405,123 @@ Shawarma</textarea>
     }, interval);
   }
 
-  // Digits settle left to right.
-  function rollNumber(finalText) {
-    var digitCount = finalText.replace(/\D/g, "").length;
-    roll(finalText, 11, 38, function (i, frames) {
-      var locked = Math.floor(digitCount * i / frames), seen = 0;
-      return finalText.replace(/\d/g, function (d) {
-        seen += 1;
-        return seen <= locked ? d : String(Math.floor(Math.random() * 10));
+  /* ---- Modes ----------------------------------------------------------- */
+
+  // One entry per random thing. To add another:
+  //   1. add a button with data-mode="<key>" to the header,
+  //   2. add a <div class="fields" data-fields="<key>" hidden> to the form,
+  //   3. add an entry here.
+  // `generate(fail)` reads the mode's own fields. On bad input it calls
+  // fail(message, field) and returns null. Otherwise it returns
+  // { text, copy, animate }: what to show, what Copy gives, and how to reveal it.
+  // The key is also the link to the mode (/#word), so no element may use a
+  // mode's key as its id, or the browser would jump to that element on load.
+  var DEFAULT_MODE = "number";
+  var modes = {
+    number: { title: "Random number", generate: generateNumber, current: null },
+    word: { title: "Random word", generate: generateWord, current: null }
+  };
+  var mode = DEFAULT_MODE;
+
+  function modeFromHash() {
+    var key = location.hash.slice(1);
+    return Object.prototype.hasOwnProperty.call(modes, key) ? key : DEFAULT_MODE;
+  }
+
+  // Runs the active mode. `quiet` is for draws the visitor did not ask for
+  // (page load, switching mode): errors still show but focus stays put.
+  function generate(quiet) {
+    fieldGroups.forEach(function (group) {
+      Array.prototype.forEach.call(group.querySelectorAll("[aria-invalid]"), function (el) {
+        el.setAttribute("aria-invalid", "false");
       });
     });
-  }
-
-  // Flick through the list before landing.
-  function rollWord(finalText, list) {
-    if (list.length < 2) { clearInterval(rollTimer); show(finalText); return; }
-    var last = finalText;
-    roll(finalText, 9, 60, function () {
-      var next;
-      do { next = list[Math.floor(Math.random() * list.length)]; } while (next === last && new Set(list).size > 1);
-      last = next;
-      return next;
+    var failed = false;
+    var result = modes[mode].generate(function fail(message, field) {
+      if (field) field.setAttribute("aria-invalid", "true");
+      if (failed) return; // report the first problem only
+      failed = true;
+      setError(message);
+      if (field && !quiet) field.focus();
     });
+    if (!result) return;
+    setError("");
+    modes[mode].current = result;
+    liveEl.textContent = result.text;
+    result.animate();
   }
 
-  // Records a new result for the active mode and puts it on screen.
-  function commit(entry, animate) {
-    modes[mode].current = entry;
-    liveEl.textContent = entry.text;
-    animate();
+  function setMode(next, updateUrl) {
+    mode = next;
+    clearInterval(rollTimer);
+    modeButtons.forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false");
+    });
+    fieldGroups.forEach(function (group) { group.hidden = group.dataset.fields !== mode; });
+    titleEl.textContent = modes[mode].title;
+    setError("");
+    liveEl.textContent = "";
+    if (updateUrl) {
+      var hash = mode === DEFAULT_MODE ? "" : "#" + mode;
+      try { history.replaceState(null, "", location.pathname + location.search + hash); } catch (e) {}
+    }
+    if (modes[mode].current) {
+      show(modes[mode].current.text);
+    } else {
+      // First visit to this mode: draw straight away so it never opens empty.
+      show("–");
+      generate(true);
+    }
   }
 
   /* ---- Number ---------------------------------------------------------- */
 
-  function generateNumber(opts) {
-    var a = readField(minInput, "Minimum");
-    var b = readField(maxInput, "Maximum");
-    minInput.setAttribute("aria-invalid", a.error ? "true" : "false");
-    maxInput.setAttribute("aria-invalid", b.error ? "true" : "false");
-    if (a.error || b.error) {
-      setError(a.error || b.error);
-      if (!(opts && opts.quiet)) (a.error ? minInput : maxInput).focus();
-      return false;
+  // Returns the whole number in a field, or null after reporting why not.
+  function readWhole(input, name, fail) {
+    var raw = input.value.trim();
+    var notNumber = name + " is not a number. Use digits only, like 25 or -3.";
+    if (raw === "") {
+      // A number field reports "" for unparseable text as well as for empty.
+      fail(input.validity && input.validity.badInput ? notNumber : "Enter a " + name.toLowerCase() + ".", input);
+      return null;
     }
+    var n = Number(raw);
+    if (!Number.isFinite(n)) { fail(notNumber, input); return null; }
+    if (!Number.isInteger(n)) { fail(name + " must be a whole number. Try " + Math.round(n) + ".", input); return null; }
+    if (Math.abs(n) > LIMIT) { fail(name + " is too large. Keep it within ±" + fmt.format(LIMIT) + ".", input); return null; }
+    return n;
+  }
 
-    var min = a.value, max = b.value;
+  function generateNumber(fail) {
+    var min = readWhole(minInput, "Minimum", fail);
+    var max = readWhole(maxInput, "Maximum", fail);
+    if (min === null || max === null) return null;
     if (min > max) {
       // Entered the wrong way round: put them right in the fields and carry on.
       var t = min; min = max; max = t;
       minInput.value = String(min);
       maxInput.value = String(max);
     }
-    setError("");
+    rememberRange(min, max);
 
     var n = randomBetween(min, max);
     var text = fmt.format(n);
-    commit({ text: text, copy: n.toString() }, function () { rollNumber(text); });
-    rememberRange(min, max);
-    return true;
+    var digitCount = text.replace(/\D/g, "").length;
+    return {
+      text: text,
+      copy: n.toString(),
+      // Digits settle left to right.
+      animate: function () {
+        roll(text, 11, 38, function (i, frames) {
+          var locked = Math.floor(digitCount * i / frames), seen = 0;
+          return text.replace(/\d/g, function (d) {
+            seen += 1;
+            return seen <= locked ? d : String(Math.floor(Math.random() * 10));
+          });
+        });
+      }
+    };
   }
-
-  /* ---- Word ------------------------------------------------------------ */
-
-  function pickWord(opts) {
-    var list = readWords();
-    wordsInput.setAttribute("aria-invalid", list.length ? "false" : "true");
-    if (!list.length) {
-      setError("Add at least one word to pick from.");
-      if (!(opts && opts.quiet)) wordsInput.focus();
-      return false;
-    }
-
-    setError("");
-
-    var word = list[Number(randomBetween(0, list.length - 1))];
-    commit({ text: word, copy: word }, function () { rollWord(word, list); });
-    try { localStorage.setItem(WORDS_KEY, wordsInput.value); } catch (e) {}
-    return true;
-  }
-
-  /* ---- Remembering inputs ---------------------------------------------- */
 
   function rememberRange(min, max) {
     try { localStorage.setItem(RANGE_KEY, JSON.stringify({ min: min, max: max })); } catch (e) {}
@@ -521,6 +532,37 @@ Shawarma</textarea>
       history.replaceState(null, "", url);
     } catch (e) {}
   }
+
+  /* ---- Word ------------------------------------------------------------ */
+
+  function generateWord(fail) {
+    // Split on new lines and commas. Phrases keep their inner spaces.
+    var list = wordsInput.value.split(/[\n,]+/)
+      .map(function (w) { return w.replace(/\s+/g, " ").trim(); })
+      .filter(Boolean);
+    if (!list.length) { fail("Add at least one word to pick from.", wordsInput); return null; }
+    try { localStorage.setItem(WORDS_KEY, wordsInput.value); } catch (e) {}
+
+    var word = list[Number(randomBetween(0, list.length - 1))];
+    var distinct = new Set(list).size;
+    return {
+      text: word,
+      copy: word,
+      // Flick through the list before landing.
+      animate: function () {
+        if (distinct < 2) { clearInterval(rollTimer); show(word); return; }
+        var last = word;
+        roll(word, 9, 60, function () {
+          var next;
+          do { next = list[Math.floor(Math.random() * list.length)]; } while (next === last);
+          last = next;
+          return next;
+        });
+      }
+    };
+  }
+
+  /* ---- Remembered inputs ----------------------------------------------- */
 
   // A link like /?min=1&max=6 wins over the range saved from the last visit.
   // The word list is only ever kept in this browser, never in the link.
@@ -547,40 +589,11 @@ Shawarma</textarea>
     } catch (e) {}
   }
 
-  /* ---- Modes ----------------------------------------------------------- */
-
-  function modeFromHash() { return location.hash === "#word" ? "words" : "number"; }
-
-  function setMode(next, opts) {
-    mode = next;
-    var state = modes[mode];
-    clearInterval(rollTimer);
-    modeButtons.forEach(function (b) {
-      b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false");
-    });
-    numberForm.hidden = mode !== "number";
-    wordForm.hidden = mode !== "words";
-    titleEl.textContent = state.title;
-    setError("");
-    liveEl.textContent = "";
-    if (opts && opts.updateUrl) {
-      try { history.replaceState(null, "", location.pathname + location.search + (mode === "words" ? "#word" : "")); } catch (e) {}
-    }
-    if (state.current) {
-      show(state.current.text);
-    } else {
-      // First visit to this mode: draw straight away so it never opens empty.
-      show("–");
-      if (mode === "number") generateNumber({ quiet: true }); else pickWord({ quiet: true });
-    }
-  }
-
   /* ---- Copy ------------------------------------------------------------ */
 
   function copy() {
-    var state = modes[mode];
-    if (!state.current) return;
-    var text = state.current.copy;
+    if (!modes[mode].current) return;
+    var text = modes[mode].current.copy;
     var done = function () {
       copyBtn.textContent = "Copied";
       setTimeout(function () { copyBtn.textContent = "Copy"; }, 1400);
@@ -607,38 +620,39 @@ Shawarma</textarea>
 
   /* ---- Wiring ---------------------------------------------------------- */
 
-  numberForm.addEventListener("submit", function (e) { e.preventDefault(); generateNumber(); });
-  wordForm.addEventListener("submit", function (e) { e.preventDefault(); pickWord(); });
+  form.addEventListener("submit", function (e) { e.preventDefault(); generate(false); });
   copyBtn.addEventListener("click", copy);
   modeButtons.forEach(function (b) {
     b.addEventListener("click", function () {
-      if (b.dataset.mode !== mode) setMode(b.dataset.mode, { updateUrl: true });
+      if (b.dataset.mode !== mode) setMode(b.dataset.mode, true);
     });
   });
   window.addEventListener("hashchange", function () {
-    if (modeFromHash() !== mode) setMode(modeFromHash());
+    if (modeFromHash() !== mode) setMode(modeFromHash(), false);
   });
 
-  [minInput, maxInput, wordsInput].forEach(function (input) {
-    input.addEventListener("input", function () {
-      input.setAttribute("aria-invalid", "false");
-      setError("");
-    });
+  // Typing clears the error it answers.
+  form.addEventListener("input", function (e) {
+    if (e.target.hasAttribute("aria-invalid")) e.target.setAttribute("aria-invalid", "false");
+    setError("");
   });
-  [minInput, maxInput].forEach(function (input) {
-    // Stop the mouse wheel from silently changing a focused number field.
-    input.addEventListener("wheel", function () { if (document.activeElement === input) input.blur(); }, { passive: true });
+  // In a multi-line field Enter adds a line, so Ctrl+Enter (Cmd+Enter on a Mac) generates.
+  form.addEventListener("keydown", function (e) {
+    if (e.target.tagName === "TEXTAREA" && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      generate(false);
+    }
   });
-  // Enter adds a line in the list, so Ctrl+Enter (Cmd+Enter on a Mac) picks.
-  wordsInput.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); pickWord(); }
-  });
+  // Stop the mouse wheel from silently changing a focused number field.
+  form.addEventListener("wheel", function (e) {
+    if (e.target.type === "number" && document.activeElement === e.target) e.target.blur();
+  }, { passive: true });
 
   window.addEventListener("resize", fit);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 
   restore();
-  setMode(modeFromHash());
+  setMode(modeFromHash(), false);
 })();
 </script>
 </body>

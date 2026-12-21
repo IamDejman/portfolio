@@ -34,11 +34,9 @@
 :root {
   color-scheme: light;
   --bg: #f7f4ed;
-  --surface: #eeeae1;
   --ink: #20241f;
   --ink-2: #4b5148;
   --ink-3: #62685c;
-  --line: #d6d4c9;
   --line-2: #999e90;
   --yellow: #def749;
   --on-yellow: #182014;
@@ -53,11 +51,9 @@
   :root {
     color-scheme: dark;
     --bg: #101211;
-    --surface: #1a1d1a;
     --ink: #eef0e7;
     --ink-2: #c3c7b9;
     --ink-3: #9a9f90;
-    --line: #2d312b;
     --line-2: #6b7063;
     --focus: #def749;
     --error: #ff9488;
@@ -253,18 +249,6 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 }
 .message:empty { margin-top: calc(-1 * var(--gap)); }
 
-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px 24px;
-  flex-wrap: wrap;
-  font-size: 13px;
-  color: var(--ink-3);
-}
-footer p { margin: 0; max-width: 60ch; }
-footer a { color: var(--ink-2); text-underline-offset: 3px; }
-footer a:hover { color: var(--ink); }
-
 .sr-only {
   position: absolute;
   width: 1px; height: 1px;
@@ -331,11 +315,6 @@ Shawarma</textarea>
 
     <p class="message" id="message" aria-live="polite"></p>
   </main>
-
-  <footer>
-    <p id="footnote">Whole numbers only. Both ends are included, and every number in the range is equally likely.</p>
-    <a href="https://ayodejieluwande.com">ayodejieluwande.com</a>
-  </footer>
 </div>
 
 <script>
@@ -359,7 +338,6 @@ Shawarma</textarea>
   var liveEl = document.getElementById("live");
   var messageEl = document.getElementById("message");
   var copyBtn = document.getElementById("copy");
-  var footnoteEl = document.getElementById("footnote");
 
   var fmt = new Intl.NumberFormat("en-US");
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -368,16 +346,8 @@ Shawarma</textarea>
   // Each mode keeps its own result, so switching back shows it again.
   // `current` holds { text, copy }: what is shown and what Copy gives.
   var modes = {
-    number: {
-      title: "Random number",
-      footnote: "Whole numbers only. Both ends are included, and every number in the range is equally likely.",
-      current: null
-    },
-    words: {
-      title: "Random word",
-      footnote: "Every entry is equally likely. Your list is saved in this browser only.",
-      current: null
-    }
+    number: { title: "Random number", current: null },
+    words: { title: "Random word", current: null }
   };
   var mode = "number";
 
@@ -591,7 +561,6 @@ Shawarma</textarea>
     numberForm.hidden = mode !== "number";
     wordForm.hidden = mode !== "words";
     titleEl.textContent = state.title;
-    footnoteEl.textContent = state.footnote;
     setError("");
     liveEl.textContent = "";
     if (opts && opts.updateUrl) {

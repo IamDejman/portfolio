@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Random number, word, coin flip and dice roll</title>
-<meta name="description" content="Pick a random whole number between a minimum and a maximum, pick a random word from a list you type in, flip a coin or roll a dice.">
+<title>Random number, word, coin flip, dice roll and card draw</title>
+<meta name="description" content="Pick a random whole number between a minimum and a maximum, pick a random word from a list you type in, flip a coin, roll one or two dice or draw a card.">
 <link rel="canonical" href="https://random.ayodejieluwande.com/">
-<meta property="og:title" content="Random number, word, coin flip and dice roll">
-<meta property="og:description" content="Pick a random number between two limits, a random word from your own list, flip a coin or roll a dice.">
+<meta property="og:title" content="Random number, word, coin flip, dice roll and card draw">
+<meta property="og:description" content="Pick a random number between two limits, a random word from your own list, flip a coin, roll one or two dice or draw a card.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://random.ayodejieluwande.com/">
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)">
@@ -101,7 +101,7 @@ h1 {
   letter-spacing: -0.02em;
 }
 .modes { display: flex; flex-wrap: wrap; gap: 6px; }
-.mode {
+.mode, .choice {
   height: 38px;
   padding: 0 16px;
   border: 1px solid var(--line-2);
@@ -112,8 +112,8 @@ h1 {
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
-.mode:hover { border-color: var(--ink); }
-.mode[aria-pressed="true"] {
+.mode:hover, .choice:hover { border-color: var(--ink); }
+.mode[aria-pressed="true"], .choice[aria-pressed="true"] {
   background: var(--yellow);
   border-color: var(--yellow);
   color: var(--on-yellow);
@@ -190,7 +190,7 @@ h1 {
   font-size: clamp(24px, 4.2vw, 36px);
   letter-spacing: -0.03em;
 }
-.lift, .tilt, .coin, .dice { transform-style: preserve-3d; }
+.lift, .tilt, .coin, .dice, .card { transform-style: preserve-3d; }
 .shadow {
   position: absolute;
   left: 50%;
@@ -238,8 +238,12 @@ h1 {
 .coin-face.tails { transform: rotateX(180deg) translateZ(calc(var(--t) / 2)); }
 
 /* Dice: a cube seen from above, so the face on top is the one rolled. */
+[data-stage="dice"] { grid-auto-flow: column; justify-content: center; gap: calc(var(--size) * 0.5); }
 [data-stage="dice"] .tilt { transform: rotateX(40deg) rotateZ(38deg); }
 [data-stage="dice"] .shadow { top: calc(50% + var(--size) * 0.44); }
+/* One dice with its own shadow. The second is only shown when two are rolled. */
+.die { position: relative; display: grid; place-items: center; }
+.die[hidden] { display: none; }
 .dice {
   --s: calc(var(--size) * 0.72);
   position: relative;
@@ -264,6 +268,60 @@ h1 {
 }
 .dice-face .pip { background: var(--on-yellow); }
 
+/* Card: a front and a back, turned over about its upright axis. */
+[data-stage="card"] .tilt { transform: rotateX(16deg) rotateY(-20deg); }
+[data-stage="card"] .shadow { top: calc(50% + var(--size) * 0.68); width: calc(var(--size) * 0.86); }
+.card {
+  --h: calc(var(--size) * 1.15);
+  --w: calc(var(--h) * 0.7);
+  position: relative;
+  width: var(--w);
+  height: var(--h);
+}
+.card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--w) * 0.07);
+  backface-visibility: hidden;
+  background: #fffdf6;
+  color: var(--on-yellow);
+  box-shadow: inset 0 0 0 1px rgba(24, 32, 20, 0.22);
+}
+.card-face.red { color: #c2331f; }
+.card-face.front { transform: translateZ(0.6px); }
+.card-face.back { transform: rotateY(180deg) translateZ(0.6px); }
+/* The back's pattern. Before the first draw the front wears it too, so no card shows. */
+.card-face.back::before, .card.unknown .front::before {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border: calc(var(--w) * 0.02) solid var(--on-yellow);
+  border-radius: calc(var(--w) * 0.035);
+  background: repeating-linear-gradient(45deg, var(--on-yellow) 0 2px, transparent 2px 7px);
+  opacity: 0.85;
+}
+.card.unknown .front > * { visibility: hidden; }
+.card svg { display: block; fill: currentColor; }
+.card-corner {
+  position: absolute;
+  top: 6%;
+  left: 7%;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--w) * 0.03);
+  font: 600 calc(var(--w) * 0.2) / 1 var(--font-display);
+  letter-spacing: -0.06em;
+}
+.card-corner svg { width: calc(var(--w) * 0.16); }
+.card-corner.low { top: auto; left: auto; bottom: 6%; right: 7%; transform: rotate(180deg); }
+.card-middle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44%;
+  transform: translate(-50%, -50%);
+}
+
 /* Form: the chosen mode's fields on the left, the shared button on the right */
 form {
   display: grid;
@@ -282,7 +340,7 @@ form {
 /* A mode with nothing to fill in: the button takes the whole row. */
 form.no-fields { grid-template-columns: 1fr; }
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-label {
+label, .label {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.035em;
@@ -321,6 +379,9 @@ textarea {
   line-height: 1.5;
   resize: vertical;
 }
+/* A choice between a few fixed options, the height of the other fields. */
+.choices { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.choice { height: 54px; font-size: 18px; }
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 input:hover, textarea:hover { border-color: var(--ink); }
@@ -364,6 +425,10 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
   form { grid-template-columns: 1fr; }
   .mode { padding: 0 12px; }
 }
+@media (max-width: 380px) {
+  .modes { gap: 4px; }
+  .mode { padding: 0 8px; font-size: 13px; }
+}
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
@@ -378,6 +443,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
       <button type="button" class="mode" data-mode="word" aria-pressed="false">Word</button>
       <button type="button" class="mode" data-mode="coin" aria-pressed="false">Coin</button>
       <button type="button" class="mode" data-mode="dice" aria-pressed="false">Dice</button>
+      <button type="button" class="mode" data-mode="card" aria-pressed="false">Card</button>
     </div>
   </header>
 
@@ -398,10 +464,31 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
         </div>
       </div>
       <div class="stage" data-stage="dice" aria-hidden="true" hidden>
+        <div class="die">
+          <div class="shadow"></div>
+          <div class="lift">
+            <div class="tilt">
+              <div class="dice"></div>
+            </div>
+          </div>
+        </div>
+        <div class="die" hidden>
+          <div class="shadow"></div>
+          <div class="lift">
+            <div class="tilt">
+              <div class="dice"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="stage" data-stage="card" aria-hidden="true" hidden>
         <div class="shadow"></div>
         <div class="lift">
           <div class="tilt">
-            <div class="dice"></div>
+            <div class="card unknown">
+              <div class="card-face front"></div>
+              <div class="card-face back"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -427,6 +514,16 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
         <div class="field">
           <label for="words">Words <span class="hint">· one per line, or separated by commas</span></label>
           <textarea id="words" name="words" rows="5" autocomplete="off" spellcheck="false" aria-describedby="message"></textarea>
+        </div>
+      </div>
+
+      <div class="fields" data-fields="dice" hidden>
+        <div class="field" role="group" aria-labelledby="diceCountLabel">
+          <span class="label" id="diceCountLabel">Number of dice</span>
+          <div class="choices">
+            <button type="button" class="choice" data-dice="1" aria-pressed="true">1</button>
+            <button type="button" class="choice" data-dice="2" aria-pressed="false">2</button>
+          </div>
         </div>
       </div>
 
@@ -597,10 +694,11 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
     }).join(",") + ")";
   }
 
-  function stageParts(key) {
-    var root = document.querySelector('[data-stage="' + key + '"]');
+  // The pieces of a drawn object that move when it leaves the ground.
+  function partsOf(root) {
     return { lift: root.querySelector(".lift"), shadow: root.querySelector(".shadow") };
   }
+  function stageParts(key) { return partsOf(document.querySelector('[data-stage="' + key + '"]')); }
 
   // Raises the object by h (0 to 1) and shrinks its shadow to match.
   function raise(parts, h) {
@@ -633,11 +731,12 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
     number: { title: "Random number", generate: generateNumber, current: null },
     word: { title: "Random word", generate: generateWord, current: null },
     coin: { title: "Coin flip", generate: generateCoin, idle: idleCoin, current: null },
-    dice: { title: "Dice roll", generate: generateDice, idle: idleDice, current: null }
+    dice: { title: "Dice roll", generate: generateDice, idle: idleDice, current: null },
+    card: { title: "Card draw", generate: generateCard, idle: idleCard, current: null }
   };
   var mode = DEFAULT_MODE;
 
-  // Each mode has its own address: / for the default, /word, /coin, /dice.
+  // Each mode has its own address: / for the default, /word, /coin, /dice, /card.
   function modeFromPath() {
     var key = location.pathname.replace(/^\/+|\/+$/g, "");
     return Object.prototype.hasOwnProperty.call(modes, key) ? key : DEFAULT_MODE;
@@ -865,58 +964,91 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
     { place: "rotateX(-90deg)", normal: [0, 1, 0], top: [90, 0], pips: [0, 2, 4, 6, 8] },
     { place: "rotateY(180deg)", normal: [0, 0, -1], top: [0, 180], pips: [0, 2, 3, 5, 6, 8] }
   ];
-  var diceParts = stageParts("dice");
-  var diceEl = document.querySelector(".dice");
-  var diceTurn = [0, 0]; // degrees about X and Y
-  var diceHeight = 0;
-  var diceFaces = DICE_FACES.map(function (face) {
-    var el = document.createElement("div");
-    el.className = "dice-face";
-    el.style.transform = face.place + " translateZ(calc(var(--s) / 2))";
-    for (var cell = 0; cell < 9; cell++) {
-      var dot = document.createElement("span");
-      if (face.pips.indexOf(cell) !== -1) dot.className = "pip";
-      el.appendChild(dot);
-    }
-    diceEl.appendChild(el);
-    return el;
+  // Each dice on the stage: its cube, its faces, and where it is now.
+  var dice = Array.prototype.map.call(document.querySelectorAll(".die"), function (root, i) {
+    var el = root.querySelector(".dice");
+    var faces = DICE_FACES.map(function (face) {
+      var faceEl = document.createElement("div");
+      faceEl.className = "dice-face";
+      faceEl.style.transform = face.place + " translateZ(calc(var(--s) / 2))";
+      for (var cell = 0; cell < 9; cell++) {
+        var dot = document.createElement("span");
+        if (face.pips.indexOf(cell) !== -1) dot.className = "pip";
+        faceEl.appendChild(dot);
+      }
+      el.appendChild(faceEl);
+      return faceEl;
+    });
+    return {
+      root: root, el: el, faces: faces, parts: partsOf(root),
+      turn: i ? [130, 70] : [0, 0], // degrees about X and Y
+      height: 0
+    };
   });
+  var diceCount = 1; // how many are rolled: 1 or 2
+  var diceChoices = Array.prototype.slice.call(document.querySelectorAll("[data-dice]"));
 
-  function poseDice(x, y) {
-    diceEl.style.transform = "rotateX(" + x.toFixed(2) + "deg) rotateY(" + y.toFixed(2) + "deg)";
+  // Puts a dice where its turn and height say it is.
+  function placeDie(die) {
+    var x = die.turn[0], y = die.turn[1];
+    die.el.style.transform = "rotateX(" + x.toFixed(2) + "deg) rotateY(" + y.toFixed(2) + "deg)";
     DICE_FACES.forEach(function (face, i) {
       var onCube = rotX(rotY(face.normal, y), x);
-      shade(diceFaces[i], rotX(rotZ(onCube, DICE_TILT.z), DICE_TILT.x));
+      shade(die.faces[i], rotX(rotZ(onCube, DICE_TILT.z), DICE_TILT.x));
     });
+    raise(die.parts, die.height);
   }
 
   // Before the first roll: hovering and tumbling, with no face settled on top.
   function idleDice(animated) {
+    var inPlay = dice.slice(0, diceCount);
     if (!animated) {
       stopMotion();
-      diceTurn = [45, 45]; diceHeight = HOVER;
-      poseDice(45, 45); raise(diceParts, diceHeight);
+      inPlay.forEach(function (die, i) {
+        die.turn = [45 + 90 * i, 45]; die.height = HOVER;
+        placeDie(die);
+      });
       return;
     }
-    var from = diceTurn;
+    var from = inPlay.map(function (die) { return die.turn; });
     loop(function (ms) {
-      diceTurn = [from[0] + ms * 0.21, from[1] + ms * 0.13];
-      diceHeight = HOVER + 0.07 * Math.sin(ms / 380);
-      poseDice(diceTurn[0], diceTurn[1]);
-      raise(diceParts, diceHeight);
+      inPlay.forEach(function (die, i) {
+        // The second tumbles at its own pace, so the two never move in step.
+        die.turn = [from[i][0] + ms * (0.21 - 0.05 * i), from[i][1] + ms * (0.13 + 0.04 * i)];
+        die.height = HOVER + 0.07 * Math.sin(ms / 380 + 2 * i);
+        placeDie(die);
+      });
     });
   }
 
-  // One six-sided dice.
+  // Changing how many dice are rolled clears the last roll.
+  function setDiceCount(count) {
+    if (count === diceCount) return;
+    diceCount = count;
+    diceChoices.forEach(function (b) {
+      b.setAttribute("aria-pressed", Number(b.dataset.dice) === count ? "true" : "false");
+    });
+    dice.forEach(function (die, i) { die.root.hidden = i >= count; });
+    modes.dice.current = null;
+    setMode("dice", false);
+  }
+  diceChoices.forEach(function (b) {
+    b.addEventListener("click", function () { setDiceCount(Number(b.dataset.dice)); });
+  });
+
+  // One or two six-sided dice. Two are shown side by side, like 6 1.
   function generateDice() {
-    var face = Number(randomBetween(1, 6));
-    var text = String(face);
-    var top = DICE_FACES[face - 1].top;
+    var inPlay = dice.slice(0, diceCount);
+    var rolled = inPlay.map(function () { return Number(randomBetween(1, 6)); });
+    var text = rolled.join(" ");
+    var spaced = rolled.join("\u2003"); // a wide gap on screen, so 1 1 is not read as 11
+    var tops = rolled.map(function (face) { return DICE_FACES[face - 1].top; });
     var rest = function () {
-      diceTurn = [top[0], top[1]]; diceHeight = 0;
-      poseDice(top[0], top[1]);
-      raise(diceParts, 0);
-      show(text);
+      inPlay.forEach(function (die, i) {
+        die.turn = [tops[i][0], tops[i][1]]; die.height = 0;
+        placeDie(die);
+      });
+      show(spaced);
     };
     return {
       text: text,
@@ -924,18 +1056,111 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
       // Thrown up, tumbling about two axes, then bouncing to rest with the rolled face on top.
       reveal: function (animated) {
         if (!animated) { stopMotion(); rest(); return; }
-        var from = diceTurn, hover = diceHeight;
-        var to = [
-          spinTo(from[0], 360 * (2 + Math.floor(Math.random() * 2)), top[0]),
-          spinTo(from[1], 360 * (1 + Math.floor(Math.random() * 2)), top[1])
-        ];
+        var from = inPlay.map(function (die) { return die.turn; });
+        var hover = inPlay.map(function (die) { return die.height; });
+        var to = inPlay.map(function (die, i) {
+          return [
+            spinTo(from[i][0], 360 * (2 + Math.floor(Math.random() * 2)), tops[i][0]),
+            spinTo(from[i][1], 360 * (1 + Math.floor(Math.random() * 2)), tops[i][1])
+          ];
+        });
+        var THROW = 1400, GAP = 170; // each dice's flight, and how long after the first the second leaves
+        var whole = THROW + GAP * (inPlay.length - 1);
         show("\u00a0");
-        run(1400, function (t) {
-          var k = turned(t);
-          diceTurn = [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k];
-          diceHeight = thrown(t, hover);
-          poseDice(diceTurn[0], diceTurn[1]);
-          raise(diceParts, diceHeight);
+        run(whole, function (t) {
+          inPlay.forEach(function (die, i) {
+            var own = Math.min(1, Math.max(0, (t * whole - GAP * i) / THROW));
+            var k = turned(own);
+            die.turn = [from[i][0] + (to[i][0] - from[i][0]) * k, from[i][1] + (to[i][1] - from[i][1]) * k];
+            die.height = thrown(own, hover[i]);
+            placeDie(die);
+          });
+        }, rest);
+      }
+    };
+  }
+
+  /* ---- Card ------------------------------------------------------------ */
+
+  var CARD_TILT = { x: 16, y: -20 }; // matches the .tilt rule for the card
+  var CARD_RANKS = [
+    ["A", "Ace"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"], ["7", "7"],
+    ["8", "8"], ["9", "9"], ["10", "10"], ["J", "Jack"], ["Q", "Queen"], ["K", "King"]
+  ];
+  // Each suit's shape is drawn on a 24 by 24 grid.
+  var CARD_SUITS = [
+    { name: "Spades", red: false, shape: '<path d="M12 2.5c0 0 8 5.6 8 11 0 2.6-2 4.3-4.2 4.3-1.3 0-2.4-.6-3-1.5.2 2 1 3.6 2.4 4.7H8.8c1.4-1.1 2.2-2.7 2.4-4.7-.6.9-1.7 1.5-3 1.5C6 17.8 4 16.1 4 13.5c0-5.4 8-11 8-11z"/>' },
+    { name: "Hearts", red: true, shape: '<path d="M12 21.2C12 21.2 3.5 15.6 3.5 9.4 3.5 6.2 5.9 4 8.6 4c1.6 0 2.8.8 3.4 1.9C12.6 4.8 13.8 4 15.4 4c2.7 0 5.1 2.2 5.1 5.4C20.5 15.6 12 21.2 12 21.2z"/>' },
+    { name: "Diamonds", red: true, shape: '<path d="M12 2l7.5 10L12 22 4.5 12z"/>' },
+    { name: "Clubs", red: false, shape: '<circle cx="12" cy="7.2" r="4.2"/><circle cx="6.9" cy="13.8" r="4.2"/><circle cx="17.1" cy="13.8" r="4.2"/><circle cx="12" cy="12.2" r="2.6"/><path d="M12 13c.1 4-.8 6.4-2.8 8h5.6c-2-1.6-2.9-4-2.8-8z"/>' }
+  ];
+  var cardParts = stageParts("card");
+  var cardEl = document.querySelector(".card");
+  var cardFaces = [cardEl.querySelector(".front"), cardEl.querySelector(".back")];
+  var cardAngle = 0; // 0 shows the front, 180 the back
+  var cardHeight = 0;
+
+  function poseCard(angle) {
+    cardEl.style.transform = "rotateY(" + angle.toFixed(2) + "deg)";
+    [[0, 0, 1], [0, 0, -1]].forEach(function (normal, i) {
+      shade(cardFaces[i], rotX(rotY(rotY(normal, angle), CARD_TILT.y), CARD_TILT.x));
+    });
+  }
+
+  // Prints card n (0 to 51) on the front.
+  function printCard(n) {
+    var rank = CARD_RANKS[n % 13][0], suit = CARD_SUITS[Math.floor(n / 13)];
+    var pip = '<svg viewBox="0 0 24 24">' + suit.shape + "</svg>";
+    var corner = function (extra) { return '<div class="card-corner' + extra + '"><span>' + rank + "</span>" + pip + "</div>"; };
+    cardFaces[0].innerHTML = corner("") + '<div class="card-middle">' + pip + "</div>" + corner(" low");
+    cardFaces[0].classList.toggle("red", suit.red);
+    cardEl.classList.remove("unknown");
+  }
+
+  // Before the first draw: hovering and turning, with no card on its front.
+  function idleCard(animated) {
+    cardEl.classList.add("unknown");
+    if (!animated) {
+      stopMotion();
+      cardAngle = 150; cardHeight = HOVER * 0.8;
+      poseCard(cardAngle); raise(cardParts, cardHeight);
+      return;
+    }
+    var from = cardAngle;
+    loop(function (ms) {
+      cardAngle = from + ms * 0.3;
+      cardHeight = HOVER * 0.8 + 0.06 * Math.sin(ms / 380);
+      poseCard(cardAngle);
+      raise(cardParts, cardHeight);
+    });
+  }
+
+  // One card from a full deck of 52. Every draw starts from the full deck.
+  function generateCard() {
+    var n = Number(randomBetween(0, 51));
+    var text = CARD_RANKS[n % 13][1] + " of " + CARD_SUITS[Math.floor(n / 13)].name;
+    var rest = function () {
+      printCard(n);
+      cardAngle = 0; cardHeight = 0;
+      poseCard(0);
+      raise(cardParts, 0);
+      show(text);
+    };
+    return {
+      text: text,
+      copy: text,
+      // Thrown up, turning over and over, and landing face up.
+      reveal: function (animated) {
+        if (!animated) { stopMotion(); rest(); return; }
+        var from = cardAngle, to = spinTo(from, 1080, 0), hover = cardHeight, printed = false;
+        show("\u00a0");
+        run(1300, function (t) {
+          cardAngle = from + (to - from) * turned(t);
+          // The front changes only while it is turned away from the viewer.
+          if (!printed && Math.cos((cardAngle + CARD_TILT.y) * RAD) < -0.3) { printCard(n); printed = true; }
+          cardHeight = 0.8 * thrown(t, hover / 0.8);
+          poseCard(cardAngle);
+          raise(cardParts, cardHeight);
         }, rest);
       }
     };

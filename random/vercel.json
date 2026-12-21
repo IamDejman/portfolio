@@ -1,0 +1,9 @@
+{
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/number", "destination": "/index.html" },
+    { "source": "/word", "destination": "/index.html" },
+    { "source": "/coin", "destination": "/index.html" },
+    { "source": "/dice", "destination": "/index.html" }
+  ]
+}

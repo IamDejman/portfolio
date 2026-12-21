@@ -13,21 +13,21 @@
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101211" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23101211'/%3E%3Crect x='14' y='14' width='36' height='36' rx='3' fill='%23def749'/%3E%3Ccircle cx='24' cy='24' r='4' fill='%23101211'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23101211'/%3E%3Ccircle cx='40' cy='40' r='4' fill='%23101211'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/unbounded-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/unbounded-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* Layout: one left-aligned column. The yellow output panel carries the page;
    one form sits directly under it, showing the chosen mode's fields beside a
    single Generate button. */
 @font-face {
   font-family: "Unbounded";
-  src: url("fonts/unbounded-latin-wght.woff2") format("woff2");
+  src: url("/fonts/unbounded-latin-wght.woff2") format("woff2");
   font-weight: 200 900;
   font-display: swap;
 }
 @font-face {
   font-family: "Manrope";
-  src: url("fonts/manrope-latin-wght.woff2") format("woff2");
+  src: url("/fonts/manrope-latin-wght.woff2") format("woff2");
   font-weight: 200 800;
   font-display: swap;
 }
@@ -148,6 +148,7 @@ h1 {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 .copy:hover { background: var(--on-yellow); color: var(--yellow); }
+.copy:disabled { visibility: hidden; }
 .panel :focus-visible { outline-color: var(--on-yellow); }
 
 .result-wrap { min-width: 0; overflow: hidden; }
@@ -383,7 +384,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
   <main>
     <section class="panel" aria-label="Result">
       <div class="panel-head">
-        <button type="button" class="copy" id="copy">Copy</button>
+        <button type="button" class="copy" id="copy" disabled>Copy</button>
       </div>
       <div class="stage" data-stage="coin" aria-hidden="true" hidden>
         <div class="shadow"></div>
@@ -405,7 +406,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
         </div>
       </div>
       <div class="result-wrap" id="resultWrap">
-        <span class="result" id="result" aria-hidden="true">–</span>
+        <span class="result" id="result" aria-hidden="true">&nbsp;</span>
       </div>
       <p class="sr-only" id="live" role="status" aria-live="polite"></p>
     </section>
@@ -414,22 +415,18 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
       <div class="fields" data-fields="number">
         <div class="field">
           <label for="min">Minimum</label>
-          <input id="min" name="min" type="number" step="1" inputmode="numeric" value="1" autocomplete="off" aria-describedby="message">
+          <input id="min" name="min" type="number" step="1" inputmode="numeric" autocomplete="off" aria-describedby="message">
         </div>
         <div class="field">
           <label for="max">Maximum</label>
-          <input id="max" name="max" type="number" step="1" inputmode="numeric" value="100" autocomplete="off" aria-describedby="message">
+          <input id="max" name="max" type="number" step="1" inputmode="numeric" autocomplete="off" aria-describedby="message">
         </div>
       </div>
 
       <div class="fields" data-fields="word" hidden>
         <div class="field">
           <label for="words">Words <span class="hint">· one per line, or separated by commas</span></label>
-          <textarea id="words" name="words" rows="5" autocomplete="off" spellcheck="false" aria-describedby="message">Pizza
-Jollof rice
-Sushi
-Tacos
-Shawarma</textarea>
+          <textarea id="words" name="words" rows="5" autocomplete="off" spellcheck="false" aria-describedby="message"></textarea>
         </div>
       </div>
 
@@ -445,11 +442,10 @@ Shawarma</textarea>
   "use strict";
 
   var LIMIT = Number.MAX_SAFE_INTEGER; // 9,007,199,254,740,991
-  var RANGE_KEY = "random.range";
-  var WORDS_KEY = "random.words";
   var MIN_SIZE = 30; // px; below this a long phrase wraps instead of shrinking
 
   var titleEl = document.getElementById("title");
+  var canonicalEl = document.querySelector('link[rel="canonical"]');
   var form = document.getElementById("form");
   var modeButtons = Array.prototype.slice.call(document.querySelectorAll(".mode"));
   var fieldGroups = Array.prototype.slice.call(document.querySelectorAll("[data-fields]"));
@@ -543,6 +539,18 @@ Shawarma</textarea>
     });
   }
 
+  // Calls step(ms) every frame, with the time since it began, until
+  // something else takes over the motion.
+  function loop(step) {
+    stopMotion();
+    var start = null;
+    motionFrame = requestAnimationFrame(function tick(now) {
+      if (start === null) start = now;
+      step(now - start);
+      motionFrame = requestAnimationFrame(tick);
+    });
+  }
+
   // How high the object is (0 on the ground, 1 at the top) at time t:
   // one throw, then two bounces that die away.
   function height(t) {
@@ -554,6 +562,10 @@ Shawarma</textarea>
     if (t < 0.9) return arc(0.72, 0.9, 0.16);
     return arc(0.9, 1, 0.04);
   }
+
+  // The same throw for an object already hovering at `from`: it dips, then goes up.
+  function thrown(t, from) { return Math.max(height(t), from * (1 - t / 0.2)); }
+  var HOVER = 0.5; // where the coin and the dice wait before the first throw
 
   // How far through its turning the object is at time t. It spins fast at
   // first and comes to rest during the first bounce.
@@ -604,32 +616,36 @@ Shawarma</textarea>
   //   1. add a button with data-mode="<key>" to the header,
   //   2. add a <div class="fields" data-fields="<key>" hidden> to the form
   //      (skip this if the mode takes no input, like the coin and the dice),
-  //   3. add an entry here.
+  //   3. add an entry here,
+  //   4. add a rewrite for the key in vercel.json, so /<key> loads this page.
   // A mode that draws something of its own in the panel, like the coin and
   // the dice, also adds a <div class="stage" data-stage="<key>" hidden>.
   // `generate(fail)` reads the mode's own fields. On bad input it calls
   // fail(message, field) and returns null. Otherwise it returns
   // { text, copy, reveal }: what to show, what Copy gives, and reveal(animated),
   // which puts the result on screen either with its animation or at once.
-  // The key is also the link to the mode (/#word), so no element may use a
-  // mode's key as its id, or the browser would jump to that element on load.
+  // Nothing is drawn until Generate is pressed. A mode may add idle(animated)
+  // to keep its stage moving until then.
+  // The key is also the mode's path (/word). No element may use a mode's key
+  // as its id: old /#word links still work, and the browser would jump to it.
   var DEFAULT_MODE = "number";
   var modes = {
     number: { title: "Random number", generate: generateNumber, current: null },
     word: { title: "Random word", generate: generateWord, current: null },
-    coin: { title: "Coin flip", generate: generateCoin, current: null },
-    dice: { title: "Dice roll", generate: generateDice, current: null }
+    coin: { title: "Coin flip", generate: generateCoin, idle: idleCoin, current: null },
+    dice: { title: "Dice roll", generate: generateDice, idle: idleDice, current: null }
   };
   var mode = DEFAULT_MODE;
 
-  function modeFromHash() {
-    var key = location.hash.slice(1);
+  // Each mode has its own address: / for the default, /word, /coin, /dice.
+  function modeFromPath() {
+    var key = location.pathname.replace(/^\/+|\/+$/g, "");
     return Object.prototype.hasOwnProperty.call(modes, key) ? key : DEFAULT_MODE;
   }
+  function pathFor(key) { return key === DEFAULT_MODE ? "/" : "/" + key; }
 
-  // Runs the active mode. `quiet` is for draws the visitor did not ask for
-  // (page load, switching mode): errors still show but focus stays put.
-  function generate(quiet) {
+  // Runs the active mode.
+  function generate() {
     fieldGroups.forEach(function (group) {
       Array.prototype.forEach.call(group.querySelectorAll("[aria-invalid]"), function (el) {
         el.setAttribute("aria-invalid", "false");
@@ -641,11 +657,12 @@ Shawarma</textarea>
       if (failed) return; // report the first problem only
       failed = true;
       setError(message);
-      if (field && !quiet) field.focus();
+      if (field) field.focus();
     });
     if (!result) return;
     setError("");
     modes[mode].current = result;
+    copyBtn.disabled = false;
     liveEl.textContent = result.text;
     result.reveal(!reduceMotion.matches);
   }
@@ -672,15 +689,16 @@ Shawarma</textarea>
     setError("");
     liveEl.textContent = "";
     if (updateUrl) {
-      var hash = mode === DEFAULT_MODE ? "" : "#" + mode;
-      try { history.replaceState(null, "", location.pathname + location.search + hash); } catch (e) {}
+      try { history.pushState(null, "", pathFor(mode)); } catch (e) {}
     }
+    canonicalEl.href = location.origin + pathFor(mode);
+    copyBtn.disabled = !modes[mode].current;
     if (modes[mode].current) {
       modes[mode].current.reveal(false);
     } else {
-      // First visit to this mode: draw straight away so it never opens empty.
-      show("–");
-      generate(true);
+      // Nothing drawn yet. A blank keeps the panel the height of a result.
+      show("\u00a0");
+      if (modes[mode].idle) modes[mode].idle(!reduceMotion.matches);
     }
   }
 
@@ -712,7 +730,6 @@ Shawarma</textarea>
       minInput.value = String(min);
       maxInput.value = String(max);
     }
-    rememberRange(min, max);
 
     var n = randomBetween(min, max);
     var text = fmt.format(n);
@@ -734,16 +751,6 @@ Shawarma</textarea>
     };
   }
 
-  function rememberRange(min, max) {
-    try { localStorage.setItem(RANGE_KEY, JSON.stringify({ min: min, max: max })); } catch (e) {}
-    try {
-      var url = new URL(location.href);
-      url.searchParams.set("min", min);
-      url.searchParams.set("max", max);
-      history.replaceState(null, "", url);
-    } catch (e) {}
-  }
-
   /* ---- Word ------------------------------------------------------------ */
 
   function generateWord(fail) {
@@ -752,7 +759,6 @@ Shawarma</textarea>
       .map(function (w) { return w.replace(/\s+/g, " ").trim(); })
       .filter(Boolean);
     if (!list.length) { fail("Add at least one word to pick from.", wordsInput); return null; }
-    try { localStorage.setItem(WORDS_KEY, wordsInput.value); } catch (e) {}
 
     var word = list[Number(randomBetween(0, list.length - 1))];
     var distinct = new Set(list).size;
@@ -780,6 +786,7 @@ Shawarma</textarea>
   var coinEl = document.querySelector(".coin");
   var coinFaces = [coinEl.querySelector(".heads"), coinEl.querySelector(".tails")];
   var coinAngle = 0; // 0 shows heads, 180 shows tails
+  var coinHeight = 0;
 
   // The edge: a stack of discs filling the gap between the two faces.
   (function () {
@@ -799,12 +806,29 @@ Shawarma</textarea>
     });
   }
 
+  // Before the first flip: hovering and turning over, showing neither side.
+  function idleCoin(animated) {
+    if (!animated) {
+      stopMotion();
+      coinAngle = 65; coinHeight = HOVER;
+      poseCoin(coinAngle); raise(coinParts, coinHeight);
+      return;
+    }
+    var from = coinAngle;
+    loop(function (ms) {
+      coinAngle = from + ms * 0.36;
+      coinHeight = HOVER + 0.07 * Math.sin(ms / 380);
+      poseCoin(coinAngle);
+      raise(coinParts, coinHeight);
+    });
+  }
+
   function generateCoin() {
     var sides = ["Heads", "Tails"];
     var side = Number(randomBetween(0, 1));
     var text = sides[side];
     var rest = function () {
-      coinAngle = side * 180;
+      coinAngle = side * 180; coinHeight = 0;
       poseCoin(coinAngle);
       raise(coinParts, 0);
       show(text);
@@ -815,12 +839,13 @@ Shawarma</textarea>
       // Tossed up, turning end over end, and caught on the side it landed on.
       reveal: function (animated) {
         if (!animated) { stopMotion(); rest(); return; }
-        var from = coinAngle, to = spinTo(from, 1260, side * 180);
+        var from = coinAngle, to = spinTo(from, 1260, side * 180), hover = coinHeight;
         show("\u00a0");
         run(1300, function (t) {
           coinAngle = from + (to - from) * turned(t);
+          coinHeight = thrown(t, hover);
           poseCoin(coinAngle);
-          raise(coinParts, height(t));
+          raise(coinParts, coinHeight);
         }, rest);
       }
     };
@@ -843,6 +868,7 @@ Shawarma</textarea>
   var diceParts = stageParts("dice");
   var diceEl = document.querySelector(".dice");
   var diceTurn = [0, 0]; // degrees about X and Y
+  var diceHeight = 0;
   var diceFaces = DICE_FACES.map(function (face) {
     var el = document.createElement("div");
     el.className = "dice-face";
@@ -864,13 +890,30 @@ Shawarma</textarea>
     });
   }
 
+  // Before the first roll: hovering and tumbling, with no face settled on top.
+  function idleDice(animated) {
+    if (!animated) {
+      stopMotion();
+      diceTurn = [45, 45]; diceHeight = HOVER;
+      poseDice(45, 45); raise(diceParts, diceHeight);
+      return;
+    }
+    var from = diceTurn;
+    loop(function (ms) {
+      diceTurn = [from[0] + ms * 0.21, from[1] + ms * 0.13];
+      diceHeight = HOVER + 0.07 * Math.sin(ms / 380);
+      poseDice(diceTurn[0], diceTurn[1]);
+      raise(diceParts, diceHeight);
+    });
+  }
+
   // One six-sided dice.
   function generateDice() {
     var face = Number(randomBetween(1, 6));
     var text = String(face);
     var top = DICE_FACES[face - 1].top;
     var rest = function () {
-      diceTurn = [top[0], top[1]];
+      diceTurn = [top[0], top[1]]; diceHeight = 0;
       poseDice(top[0], top[1]);
       raise(diceParts, 0);
       show(text);
@@ -881,7 +924,7 @@ Shawarma</textarea>
       // Thrown up, tumbling about two axes, then bouncing to rest with the rolled face on top.
       reveal: function (animated) {
         if (!animated) { stopMotion(); rest(); return; }
-        var from = diceTurn;
+        var from = diceTurn, hover = diceHeight;
         var to = [
           spinTo(from[0], 360 * (2 + Math.floor(Math.random() * 2)), top[0]),
           spinTo(from[1], 360 * (1 + Math.floor(Math.random() * 2)), top[1])
@@ -890,38 +933,12 @@ Shawarma</textarea>
         run(1400, function (t) {
           var k = turned(t);
           diceTurn = [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k];
+          diceHeight = thrown(t, hover);
           poseDice(diceTurn[0], diceTurn[1]);
-          raise(diceParts, height(t));
+          raise(diceParts, diceHeight);
         }, rest);
       }
     };
-  }
-
-  /* ---- Remembered inputs ----------------------------------------------- */
-
-  // A link like /?min=1&max=6 wins over the range saved from the last visit.
-  // The word list is only ever kept in this browser, never in the link.
-  function restore() {
-    var min = null, max = null;
-    try {
-      var q = new URLSearchParams(location.search);
-      if (q.has("min") && q.has("max")) { min = q.get("min"); max = q.get("max"); }
-    } catch (e) {}
-    if (min === null) {
-      try {
-        var saved = JSON.parse(localStorage.getItem(RANGE_KEY) || "null");
-        if (saved) { min = saved.min; max = saved.max; }
-      } catch (e) {}
-    }
-    var ok = function (v) { return v !== null && v !== "" && Number.isSafeInteger(Number(v)); };
-    if (ok(min) && ok(max)) {
-      minInput.value = String(Number(min));
-      maxInput.value = String(Number(max));
-    }
-    try {
-      var words = localStorage.getItem(WORDS_KEY);
-      if (typeof words === "string" && words.trim() !== "") wordsInput.value = words;
-    } catch (e) {}
   }
 
   /* ---- Copy ------------------------------------------------------------ */
@@ -955,15 +972,16 @@ Shawarma</textarea>
 
   /* ---- Wiring ---------------------------------------------------------- */
 
-  form.addEventListener("submit", function (e) { e.preventDefault(); generate(false); });
+  form.addEventListener("submit", function (e) { e.preventDefault(); generate(); });
   copyBtn.addEventListener("click", copy);
   modeButtons.forEach(function (b) {
     b.addEventListener("click", function () {
       if (b.dataset.mode !== mode) setMode(b.dataset.mode, true);
     });
   });
-  window.addEventListener("hashchange", function () {
-    if (modeFromHash() !== mode) setMode(modeFromHash(), false);
+  // Back and forward move between modes.
+  window.addEventListener("popstate", function () {
+    if (modeFromPath() !== mode) setMode(modeFromPath(), false);
   });
 
   // Typing clears the error it answers.
@@ -975,7 +993,7 @@ Shawarma</textarea>
   form.addEventListener("keydown", function (e) {
     if (e.target.tagName === "TEXTAREA" && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      generate(false);
+      generate();
     }
   });
   // Stop the mouse wheel from silently changing a focused number field.
@@ -986,8 +1004,15 @@ Shawarma</textarea>
   window.addEventListener("resize", fit);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 
-  restore();
-  setMode(modeFromHash(), false);
+  // Earlier versions kept the last range and word list in this browser.
+  try { localStorage.removeItem("random.range"); localStorage.removeItem("random.words"); } catch (e) {}
+  // Old links used /#word. Send those, and anything else left over in the
+  // address, to the mode's own path.
+  var first = modeFromPath();
+  var oldKey = location.hash.slice(1);
+  if (first === DEFAULT_MODE && Object.prototype.hasOwnProperty.call(modes, oldKey)) first = oldKey;
+  try { history.replaceState(null, "", pathFor(first)); } catch (e) {}
+  setMode(first, false);
 })();
 </script>
 </body>

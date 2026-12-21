@@ -1,13 +1,13 @@
-# Random number and word picker
+# Random number, word and coin flip
 
 A standalone static site served at https://random.ayodejieluwande.com. It lives
 in this repo for convenience but is not part of the portfolio app: nothing in
 `src/` imports it and the Next.js build does not serve it.
 
 - `index.html` is the whole app (markup, styles and script). There is no build step.
-- Two modes share one page, one form and one Generate button: a number between a
-  minimum and maximum (`/?min=1&max=6` opens with that range) and a word from a
-  typed list (`/#word` opens on it).
+- Three modes share one page, one form and one Generate button: a number between a
+  minimum and maximum (`/?min=1&max=6` opens with that range), a word from a
+  typed list (`/#word` opens on it) and a coin flip (`/#coin`).
 - To add another mode, follow the three steps in the comment above `modes` in the script.
 - `fonts/` holds the self-hosted Manrope and Unbounded files with their OFL licences.
 

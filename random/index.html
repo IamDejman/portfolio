@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Random number, word and coin flip</title>
-<meta name="description" content="Pick a random whole number between a minimum and a maximum, pick a random word from a list you type in, or flip a coin.">
+<title>Random number, word, coin flip and dice roll</title>
+<meta name="description" content="Pick a random whole number between a minimum and a maximum, pick a random word from a list you type in, flip a coin or roll a dice.">
 <link rel="canonical" href="https://random.ayodejieluwande.com/">
-<meta property="og:title" content="Random number, word and coin flip">
-<meta property="og:description" content="Pick a random number between two limits, a random word from your own list, or flip a coin.">
+<meta property="og:title" content="Random number, word, coin flip and dice roll">
+<meta property="og:description" content="Pick a random number between two limits, a random word from your own list, flip a coin or roll a dice.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://random.ayodejieluwande.com/">
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)">
@@ -269,6 +269,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 
 @media (max-width: 560px) {
   form { grid-template-columns: 1fr; }
+  .mode { padding: 0 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
@@ -283,6 +284,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
       <button type="button" class="mode" data-mode="number" aria-pressed="true">Number</button>
       <button type="button" class="mode" data-mode="word" aria-pressed="false">Word</button>
       <button type="button" class="mode" data-mode="coin" aria-pressed="false">Coin</button>
+      <button type="button" class="mode" data-mode="dice" aria-pressed="false">Dice</button>
     </div>
   </header>
 
@@ -413,7 +415,7 @@ Shawarma</textarea>
   // One entry per random thing. To add another:
   //   1. add a button with data-mode="<key>" to the header,
   //   2. add a <div class="fields" data-fields="<key>" hidden> to the form
-  //      (skip this if the mode takes no input, like the coin),
+  //      (skip this if the mode takes no input, like the coin and the dice),
   //   3. add an entry here.
   // `generate(fail)` reads the mode's own fields. On bad input it calls
   // fail(message, field) and returns null. Otherwise it returns
@@ -424,7 +426,8 @@ Shawarma</textarea>
   var modes = {
     number: { title: "Random number", generate: generateNumber, current: null },
     word: { title: "Random word", generate: generateWord, current: null },
-    coin: { title: "Coin flip", generate: generateCoin, current: null }
+    coin: { title: "Coin flip", generate: generateCoin, current: null },
+    dice: { title: "Dice roll", generate: generateDice, current: null }
   };
   var mode = DEFAULT_MODE;
 
@@ -584,6 +587,27 @@ Shawarma</textarea>
       animate: function () {
         var frames = 8;
         roll(sides[side], frames, 70, function (i) { return sides[(side + frames - i) % 2]; });
+      }
+    };
+  }
+
+  /* ---- Dice ------------------------------------------------------------ */
+
+  // One six-sided dice.
+  function generateDice() {
+    var face = String(randomBetween(1, 6));
+    return {
+      text: face,
+      copy: face,
+      // Tumbles through other faces, never showing the same one twice running.
+      animate: function () {
+        var last = face;
+        roll(face, 9, 60, function () {
+          var next;
+          do { next = String(1 + Math.floor(Math.random() * 6)); } while (next === last);
+          last = next;
+          return next;
+        });
       }
     };
   }

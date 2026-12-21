@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Random number and word picker</title>
+<meta name="description" content="Pick a random whole number between a minimum and a maximum, or a random word from a list you type in.">
+<link rel="canonical" href="https://random.ayodejieluwande.com/">
+<meta property="og:title" content="Random number and word picker">
+<meta property="og:description" content="Pick a random number between two limits, or a random word from your own list.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://random.ayodejieluwande.com/">
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101211" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23101211'/%3E%3Crect x='14' y='14' width='36' height='36' rx='3' fill='%23def749'/%3E%3Ccircle cx='24' cy='24' r='4' fill='%23101211'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23101211'/%3E%3Ccircle cx='40' cy='40' r='4' fill='%23101211'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/unbounded-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Layout: one left-aligned column. The yellow output panel carries the page;
+   one form sits directly under it, showing the chosen mode's fields beside a
+   single Generate button. */
+@font-face {
+  font-family: "Unbounded";
+  src: url("fonts/unbounded-latin-wght.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Manrope";
+  src: url("fonts/manrope-latin-wght.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f7f4ed;
+  --ink: #20241f;
+  --ink-2: #4b5148;
+  --ink-3: #62685c;
+  --line-2: #999e90;
+  --yellow: #def749;
+  --on-yellow: #182014;
+  --focus: #3149ed;
+  --error: #a8261b;
+  --font-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius: 3px;
+  --gap: clamp(20px, 3.2vw, 32px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #101211;
+    --ink: #eef0e7;
+    --ink-2: #c3c7b9;
+    --ink-3: #9a9f90;
+    --line-2: #6b7063;
+    --focus: #def749;
+    --error: #ff9488;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.shell {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 40px) max(20px, 5vw) 48px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.modes { display: flex; gap: 6px; }
+.mode {
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: 600 14px/1 var(--font-body);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.mode:hover { border-color: var(--ink); }
+.mode[aria-pressed="true"] {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: var(--on-yellow);
+}
+
+/* Output panel */
+.panel {
+  background: var(--yellow);
+  color: var(--on-yellow);
+  border-radius: var(--radius);
+  padding: clamp(18px, 3vw, 28px);
+  min-height: clamp(260px, 46vw, 400px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+.panel-head {
+  display: flex;
+  justify-content: flex-end;
+}
+.copy {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--on-yellow);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--on-yellow);
+  font: 600 13px/1 var(--font-body);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.copy:hover { background: var(--on-yellow); color: var(--yellow); }
+.panel :focus-visible { outline-color: var(--on-yellow); }
+
+.result-wrap { min-width: 0; overflow: hidden; }
+.result {
+  display: inline-block;
+  max-width: 100%;
+  padding-bottom: 0.14em; /* room for descenders in words */
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 180px; /* script fits this to the panel width */
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Long phrases that cannot shrink any further wrap instead. */
+.result.wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+/* Form: the chosen mode's fields on the left, the shared button on the right */
+form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+.fields {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 12px;
+  min-width: 0;
+}
+.fields[hidden] { display: none; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+label .hint {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-3);
+}
+input, textarea {
+  width: 100%;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 500;
+}
+input {
+  height: 54px;
+  padding: 0 14px;
+  font-size: 20px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+textarea {
+  display: block;
+  min-height: 150px;
+  padding: 12px 14px;
+  font-size: 18px;
+  line-height: 1.5;
+  resize: vertical;
+}
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input:hover, textarea:hover { border-color: var(--ink); }
+input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--error); }
+.go {
+  height: 54px;
+  padding: 0 30px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--bg);
+  font: 600 16px/1 var(--font-body);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, opacity 0.2s ease;
+}
+.go:hover { opacity: 0.88; }
+.go:active { transform: translateY(1px); }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+/* Only ever holds an error. Empty, it takes no room at all. */
+.message {
+  margin: -8px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--error);
+}
+.message:empty { margin-top: calc(-1 * var(--gap)); }
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  form { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <h1 id="title">Random number</h1>
+    <div class="modes" role="group" aria-label="What to generate">
+      <button type="button" class="mode" data-mode="number" aria-pressed="true">Number</button>
+      <button type="button" class="mode" data-mode="word" aria-pressed="false">Word</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" aria-label="Result">
+      <div class="panel-head">
+        <button type="button" class="copy" id="copy">Copy</button>
+      </div>
+      <div class="result-wrap" id="resultWrap">
+        <span class="result" id="result" aria-hidden="true">–</span>
+      </div>
+      <p class="sr-only" id="live" role="status" aria-live="polite"></p>
+    </section>
+
+    <form id="form" novalidate>
+      <div class="fields" data-fields="number">
+        <div class="field">
+          <label for="min">Minimum</label>
+          <input id="min" name="min" type="number" step="1" inputmode="numeric" value="1" autocomplete="off" aria-describedby="message">
+        </div>
+        <div class="field">
+          <label for="max">Maximum</label>
+          <input id="max" name="max" type="number" step="1" inputmode="numeric" value="100" autocomplete="off" aria-describedby="message">
+        </div>
+      </div>
+
+      <div class="fields" data-fields="word" hidden>
+        <div class="field">
+          <label for="words">Words <span class="hint">· one per line, or separated by commas</span></label>
+          <textarea id="words" name="words" rows="5" autocomplete="off" spellcheck="false" aria-describedby="message">Pizza
+Jollof rice
+Sushi
+Tacos
+Shawarma</textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="go" id="go">Generate</button>
+    </form>
+
+    <p class="message" id="message" aria-live="polite"></p>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var LIMIT = Number.MAX_SAFE_INTEGER; // 9,007,199,254,740,991
+  var RANGE_KEY = "random.range";
+  var WORDS_KEY = "random.words";
+  var MIN_SIZE = 30; // px; below this a long phrase wraps instead of shrinking
+
+  var titleEl = document.getElementById("title");
+  var form = document.getElementById("form");
+  var modeButtons = Array.prototype.slice.call(document.querySelectorAll(".mode"));
+  var fieldGroups = Array.prototype.slice.call(document.querySelectorAll("[data-fields]"));
+  var minInput = document.getElementById("min");
+  var maxInput = document.getElementById("max");
+  var wordsInput = document.getElementById("words");
+  var resultEl = document.getElementById("result");
+  var wrapEl = document.getElementById("resultWrap");
+  var liveEl = document.getElementById("live");
+  var messageEl = document.getElementById("message");
+  var copyBtn = document.getElementById("copy");
+
+  var fmt = new Intl.NumberFormat("en-US");
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var rollTimer = null;
+
+  /* ---- Random ---------------------------------------------------------- */
+
+  // Uniform whole number in [min, max], both included. Draws 64 bits from the
+  // browser's cryptographic source and rejects the uneven tail, so no value in
+  // the range is favoured (plain `% range` would skew towards the low end).
+  function randomBetween(min, max) {
+    var lo = BigInt(min), hi = BigInt(max);
+    var range = hi - lo + 1n;
+    var space = 1n << 64n;
+    var cutoff = space - (space % range);
+    var buf = new BigUint64Array(1);
+    var r;
+    do {
+      crypto.getRandomValues(buf);
+      r = buf[0];
+    } while (r >= cutoff);
+    return lo + (r % range);
+  }
+
+  /* ---- Display --------------------------------------------------------- */
+
+  function setError(text) { messageEl.textContent = text || ""; }
+
+  // Shrink the result until it fits the panel on one line; wrap as a last resort.
+  function fit() {
+    resultEl.classList.remove("wrap");
+    resultEl.style.fontSize = "";
+    var base = parseFloat(getComputedStyle(resultEl).fontSize);
+    var cap = Math.min(base, window.innerWidth * 0.3);
+    resultEl.style.fontSize = cap + "px";
+    var available = wrapEl.clientWidth;
+    var needed = resultEl.scrollWidth;
+    if (needed > available && needed > 0) {
+      var size = Math.floor(cap * available / needed);
+      if (size < MIN_SIZE) { size = MIN_SIZE; resultEl.classList.add("wrap"); }
+      resultEl.style.fontSize = size + "px";
+    }
+  }
+
+  function show(text) { resultEl.textContent = text; fit(); }
+
+  // Purely visual: the result is already chosen before this runs.
+  // `frame(i, frames)` returns the text to flash on step i.
+  function roll(finalText, frames, interval, frame) {
+    clearInterval(rollTimer);
+    if (reduceMotion.matches) { show(finalText); return; }
+    var i = 0;
+    show(frame(0, frames));
+    rollTimer = setInterval(function () {
+      i += 1;
+      if (i >= frames) { clearInterval(rollTimer); show(finalText); return; }
+      show(frame(i, frames));
+    }, interval);
+  }
+
+  /* ---- Modes ----------------------------------------------------------- */
+
+  // One entry per random thing. To add another:
+  //   1. add a button with data-mode="<key>" to the header,
+  //   2. add a <div class="fields" data-fields="<key>" hidden> to the form,
+  //   3. add an entry here.
+  // `generate(fail)` reads the mode's own fields. On bad input it calls
+  // fail(message, field) and returns null. Otherwise it returns
+  // { text, copy, animate }: what to show, what Copy gives, and how to reveal it.
+  // The key is also the link to the mode (/#word), so no element may use a
+  // mode's key as its id, or the browser would jump to that element on load.
+  var DEFAULT_MODE = "number";
+  var modes = {
+    number: { title: "Random number", generate: generateNumber, current: null },
+    word: { title: "Random word", generate: generateWord, current: null }
+  };
+  var mode = DEFAULT_MODE;
+
+  function modeFromHash() {
+    var key = location.hash.slice(1);
+    return Object.prototype.hasOwnProperty.call(modes, key) ? key : DEFAULT_MODE;
+  }
+
+  // Runs the active mode. `quiet` is for draws the visitor did not ask for
+  // (page load, switching mode): errors still show but focus stays put.
+  function generate(quiet) {
+    fieldGroups.forEach(function (group) {
+      Array.prototype.forEach.call(group.querySelectorAll("[aria-invalid]"), function (el) {
+        el.setAttribute("aria-invalid", "false");
+      });
+    });
+    var failed = false;
+    var result = modes[mode].generate(function fail(message, field) {
+      if (field) field.setAttribute("aria-invalid", "true");
+      if (failed) return; // report the first problem only
+      failed = true;
+      setError(message);
+      if (field && !quiet) field.focus();
+    });
+    if (!result) return;
+    setError("");
+    modes[mode].current = result;
+    liveEl.textContent = result.text;
+    result.animate();
+  }
+
+  function setMode(next, updateUrl) {
+    mode = next;
+    clearInterval(rollTimer);
+    modeButtons.forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false");
+    });
+    fieldGroups.forEach(function (group) { group.hidden = group.dataset.fields !== mode; });
+    titleEl.textContent = modes[mode].title;
+    setError("");
+    liveEl.textContent = "";
+    if (updateUrl) {
+      var hash = mode === DEFAULT_MODE ? "" : "#" + mode;
+      try { history.replaceState(null, "", location.pathname + location.search + hash); } catch (e) {}
+    }
+    if (modes[mode].current) {
+      show(modes[mode].current.text);
+    } else {
+      // First visit to this mode: draw straight away so it never opens empty.
+      show("–");
+      generate(true);
+    }
+  }
+
+  /* ---- Number ---------------------------------------------------------- */
+
+  // Returns the whole number in a field, or null after reporting why not.
+  function readWhole(input, name, fail) {
+    var raw = input.value.trim();
+    var notNumber = name + " is not a number. Use digits only, like 25 or -3.";
+    if (raw === "") {
+      // A number field reports "" for unparseable text as well as for empty.
+      fail(input.validity && input.validity.badInput ? notNumber : "Enter a " + name.toLowerCase() + ".", input);
+      return null;
+    }
+    var n = Number(raw);
+    if (!Number.isFinite(n)) { fail(notNumber, input); return null; }
+    if (!Number.isInteger(n)) { fail(name + " must be a whole number. Try " + Math.round(n) + ".", input); return null; }
+    if (Math.abs(n) > LIMIT) { fail(name + " is too large. Keep it within ±" + fmt.format(LIMIT) + ".", input); return null; }
+    return n;
+  }
+
+  function generateNumber(fail) {
+    var min = readWhole(minInput, "Minimum", fail);
+    var max = readWhole(maxInput, "Maximum", fail);
+    if (min === null || max === null) return null;
+    if (min > max) {
+      // Entered the wrong way round: put them right in the fields and carry on.
+      var t = min; min = max; max = t;
+      minInput.value = String(min);
+      maxInput.value = String(max);
+    }
+    rememberRange(min, max);
+
+    var n = randomBetween(min, max);
+    var text = fmt.format(n);
+    var digitCount = text.replace(/\D/g, "").length;
+    return {
+      text: text,
+      copy: n.toString(),
+      // Digits settle left to right.
+      animate: function () {
+        roll(text, 11, 38, function (i, frames) {
+          var locked = Math.floor(digitCount * i / frames), seen = 0;
+          return text.replace(/\d/g, function (d) {
+            seen += 1;
+            return seen <= locked ? d : String(Math.floor(Math.random() * 10));
+          });
+        });
+      }
+    };
+  }
+
+  function rememberRange(min, max) {
+    try { localStorage.setItem(RANGE_KEY, JSON.stringify({ min: min, max: max })); } catch (e) {}
+    try {
+      var url = new URL(location.href);
+      url.searchParams.set("min", min);
+      url.searchParams.set("max", max);
+      history.replaceState(null, "", url);
+    } catch (e) {}
+  }
+
+  /* ---- Word ------------------------------------------------------------ */
+
+  function generateWord(fail) {
+    // Split on new lines and commas. Phrases keep their inner spaces.
+    var list = wordsInput.value.split(/[\n,]+/)
+      .map(function (w) { return w.replace(/\s+/g, " ").trim(); })
+      .filter(Boolean);
+    if (!list.length) { fail("Add at least one word to pick from.", wordsInput); return null; }
+    try { localStorage.setItem(WORDS_KEY, wordsInput.value); } catch (e) {}
+
+    var word = list[Number(randomBetween(0, list.length - 1))];
+    var distinct = new Set(list).size;
+    return {
+      text: word,
+      copy: word,
+      // Flick through the list before landing.
+      animate: function () {
+        if (distinct < 2) { clearInterval(rollTimer); show(word); return; }
+        var last = word;
+        roll(word, 9, 60, function () {
+          var next;
+          do { next = list[Math.floor(Math.random() * list.length)]; } while (next === last);
+          last = next;
+          return next;
+        });
+      }
+    };
+  }
+
+  /* ---- Remembered inputs ----------------------------------------------- */
+
+  // A link like /?min=1&max=6 wins over the range saved from the last visit.
+  // The word list is only ever kept in this browser, never in the link.
+  function restore() {
+    var min = null, max = null;
+    try {
+      var q = new URLSearchParams(location.search);
+      if (q.has("min") && q.has("max")) { min = q.get("min"); max = q.get("max"); }
+    } catch (e) {}
+    if (min === null) {
+      try {
+        var saved = JSON.parse(localStorage.getItem(RANGE_KEY) || "null");
+        if (saved) { min = saved.min; max = saved.max; }
+      } catch (e) {}
+    }
+    var ok = function (v) { return v !== null && v !== "" && Number.isSafeInteger(Number(v)); };
+    if (ok(min) && ok(max)) {
+      minInput.value = String(Number(min));
+      maxInput.value = String(Number(max));
+    }
+    try {
+      var words = localStorage.getItem(WORDS_KEY);
+      if (typeof words === "string" && words.trim() !== "") wordsInput.value = words;
+    } catch (e) {}
+  }
+
+  /* ---- Copy ------------------------------------------------------------ */
+
+  function copy() {
+    if (!modes[mode].current) return;
+    var text = modes[mode].current.copy;
+    var done = function () {
+      copyBtn.textContent = "Copied";
+      setTimeout(function () { copyBtn.textContent = "Copy"; }, 1400);
+    };
+    var fallback = function () {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      ta.remove();
+      if (ok) done(); else setError("Could not copy. Select the result and copy it by hand.");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  /* ---- Wiring ---------------------------------------------------------- */
+
+  form.addEventListener("submit", function (e) { e.preventDefault(); generate(false); });
+  copyBtn.addEventListener("click", copy);
+  modeButtons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (b.dataset.mode !== mode) setMode(b.dataset.mode, true);
+    });
+  });
+  window.addEventListener("hashchange", function () {
+    if (modeFromHash() !== mode) setMode(modeFromHash(), false);
+  });
+
+  // Typing clears the error it answers.
+  form.addEventListener("input", function (e) {
+    if (e.target.hasAttribute("aria-invalid")) e.target.setAttribute("aria-invalid", "false");
+    setError("");
+  });
+  // In a multi-line field Enter adds a line, so Ctrl+Enter (Cmd+Enter on a Mac) generates.
+  form.addEventListener("keydown", function (e) {
+    if (e.target.tagName === "TEXTAREA" && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      generate(false);
+    }
+  });
+  // Stop the mouse wheel from silently changing a focused number field.
+  form.addEventListener("wheel", function (e) {
+    if (e.target.type === "number" && document.activeElement === e.target) e.target.blur();
+  }, { passive: true });
+
+  window.addEventListener("resize", fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+
+  restore();
+  setMode(modeFromHash(), false);
+})();
+</script>
+</body>
+</html>

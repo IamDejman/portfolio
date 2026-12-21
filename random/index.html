@@ -1041,13 +1041,14 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
     var inPlay = dice.slice(0, diceCount);
     var rolled = inPlay.map(function () { return Number(randomBetween(1, 6)); });
     var text = rolled.join(" ");
+    var spaced = rolled.join("\u2003"); // a wide gap on screen, so 1 1 is not read as 11
     var tops = rolled.map(function (face) { return DICE_FACES[face - 1].top; });
     var rest = function () {
       inPlay.forEach(function (die, i) {
         die.turn = [tops[i][0], tops[i][1]]; die.height = 0;
         placeDie(die);
       });
-      show(text);
+      show(spaced);
     };
     return {
       text: text,

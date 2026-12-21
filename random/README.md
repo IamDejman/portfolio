@@ -9,6 +9,9 @@ in this repo for convenience but is not part of the portfolio app: nothing in
   minimum and maximum (`/?min=1&max=6` opens with that range), a word from a
   typed list (`/#word` opens on it), a coin flip (`/#coin`) and a six-sided dice
   roll (`/#dice`).
+- The coin and the dice are drawn as 3D objects with CSS transforms. The script
+  poses them each frame and shades every face from a fixed light; there is no
+  library and no canvas.
 - To add another mode, follow the three steps in the comment above `modes` in the script.
 - `fonts/` holds the self-hosted Manrope and Unbounded files with their OFL licences.
 

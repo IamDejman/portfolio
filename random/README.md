@@ -7,7 +7,7 @@ in this repo for convenience but is not part of the portfolio app: nothing in
 - `index.html` is the whole app (markup, styles and script). There is no build step.
 - Five modes share one page, one form and one Generate button, and each has its
   own path: a number between a minimum and maximum (`/`), a word from a typed
-  list (`/word`), a coin flip (`/coin`), a six-sided dice roll (`/dice`) and a
+  list (`/word`), a coin flip (`/coin`), one or two six-sided dice (`/dice`) and a
   card from a full deck of 52 (`/card`).
 - `vercel.json` serves `index.html` at those paths. A new mode needs its key
   added to the rewrites there.
